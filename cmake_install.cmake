@@ -1,4 +1,4 @@
-# Install script for directory: /home/tophat/CIS452-OS/page_replacement_project
+# Install script for directory: /home/tophat/CIS452-OS/github_page_replacement/Page-Replacement-Simulator---OS-Concepts/page_replacement_project
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -45,7 +45,7 @@ endif()
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "/home/tophat/CIS452-OS/page_replacement_project/install_local_manifest.txt"
+  file(WRITE "/home/tophat/CIS452-OS/github_page_replacement/Page-Replacement-Simulator---OS-Concepts/page_replacement_project/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()
 if(CMAKE_INSTALL_COMPONENT)
@@ -61,6 +61,6 @@ else()
 endif()
 
 if(NOT CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "/home/tophat/CIS452-OS/page_replacement_project/${CMAKE_INSTALL_MANIFEST}"
+  file(WRITE "/home/tophat/CIS452-OS/github_page_replacement/Page-Replacement-Simulator---OS-Concepts/page_replacement_project/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

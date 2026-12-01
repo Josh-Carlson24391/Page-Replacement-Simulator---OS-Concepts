@@ -160,6 +160,7 @@ int main(int argc, char* argv[]) {
     int total_references = 0;
     int total_pages = 0;
     std::vector <uint64_t> pages_allocated;
+    uint64_t previous_page;
 
     //parse through all args after ./vmtrace
     for(int i = 1; i < argc; i++){
@@ -380,13 +381,21 @@ int main(int argc, char* argv[]) {
 		std::printf("END OF PAGE TABLE -- Page Faults = %d, Current page = %llx Current Address = %llx\n", page_faults, (unsigned long long) page_num, (unsigned long long) mem_addr);
 	    }
 	    //if verbose mode is active, print every memory address accessed along with the page number
-	    if(verbose){std::printf("[%d/%d]: At: mem addr: %llx\tPage: %llx\n",instructions_traced, page_faults,(unsigned long long) mem_addr,(unsigned long long) page_num);}
-	    //if quiet mode, skip printing all together and just print the total number of memory accesses, along with the number of page faults
-	    if(quiet){
-	       std::printf("Instructions traced = %d\t page faults = %d\n", instructions_traced, page_faults);
+	    if(verbose){
+		if(page_num != previous_page){
+		   std::printf("[%d/%d]: At: mem addr: %llx\tPage: %llx\n",instructions_traced, page_faults,(unsigned long long) mem_addr,(unsigned long long) page_num);
+		}
+		else{
+		   std::printf("[%d/%d]: At: mem addr: %llx\n", instructions_traced, page_faults, (unsigned long long) mem_addr);
+		}
+
 	    }
+	    //if quiet mode, skip printing all together and just print the total number of memory accesses, along with the number of page faults
+	   // if(quiet){
+	      // std::printf("Instructions traced = %d\t page faults = %d\n", instructions_traced, page_faults);
+	    //}
 	    //if not quiet, show every memory access that accesses a new page that is not in the page table (basically show the ones that cause a page fault)
-	    if(!quiet && page_fault){std::printf("Page fault! @ memory address: %llx from page %llx\n", (unsigned long long) mem_addr, (unsigned long long) page_num);}
+	    //if(!quiet && page_fault){std::printf("Page fault! @ memory address: %llx from page %llx\n", (unsigned long long) mem_addr, (unsigned long long) page_num);}
 
 	    //step to the next instruction after printing the memory address of the previous instruction
 	    errno = 0;
@@ -394,6 +403,15 @@ int main(int argc, char* argv[]) {
                 perror("After PTRACE_SINGLESTEP");
                 break;
             }
+	  
+	    //default printing mode (not quiet)
+            if(!verbose && !quiet){
+                if(previous_page != page_num){
+                  std::printf("[%d/%d]: At: mem addr: %llx\tPage: %llx\n",instructions_traced, page_faults,(unsigned long long) mem_addr,(unsigned long long) page_num);  
+                }
+            }
+            previous_page = page_num;
+
 
 
         }
