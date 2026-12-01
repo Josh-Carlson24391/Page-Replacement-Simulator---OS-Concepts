@@ -108,7 +108,39 @@ int lru(std::vector<table_entry> &page_table, uint64_t page_num, bool fault, int
 }
 
 //TODO
-int clock(std::vector<table_entry> &page_table, uint64_t page_num){return 1;}
+int clock(std::vector<table_entry> &page_table, uint64_t page_num, int &hand_pos){
+	//scan through the entire page_table, set all <used> fields to false
+	//if there is one already set to false, break loop and evict
+	//if none are set to false, and it makes it through the whole loop, kick the first entry after exiting loop
+	while(true){
+	   //if used is false, evict the entry
+	   if(page_table[hand_pos].used == false){
+	      //evict entry from table - first implimentation - kinda broken :(
+	      //page_table.erase(page_table.begin() + hand_pos);
+
+	      //add new entry to the table
+	      table_entry new_val;
+	      new_val.used = true;
+	      new_val.num_references = 1;
+	      new_val.page_num = page_num;
+
+	      //gonna try overwriting in place so it doesnt mess with index, value pairs?
+	      page_table[hand_pos] = new_val;
+
+	      //do not continue scanning, but keep hand position moving
+	      hand_pos = (hand_pos + 1) % page_table.size();
+	      break;
+	   }
+	   //if not, set used to false and keep going
+	   page_table[hand_pos].used = false;
+	   //use circular buffer logic to move the hand forward forever without hand_pos ever being outisde of the array range
+	   hand_pos = (hand_pos + 1) % page_table.size();
+
+	}
+	return 1;
+
+
+}
 
 
 int main(int argc, char* argv[]) {
@@ -124,8 +156,10 @@ int main(int argc, char* argv[]) {
     int instructions_traced = 0;
     int page_faults = 0;
     bool debug_mode = false;
-
-
+    int hand_pos = 0;
+    int total_references = 0;
+    int total_pages = 0;
+    std::vector <uint64_t> pages_allocated;
 
     //parse through all args after ./vmtrace
     for(int i = 1; i < argc; i++){
@@ -269,8 +303,12 @@ int main(int argc, char* argv[]) {
 		   page_table[i].used = true;
 		   if(debug_mode){std::printf("Page is already in the page table!\n");}
 		   if(policy == "lru") {lru(page_table, page_num, false, max_page_allocations);}
+		   //add the page to the damn pages_allocated vector :/
+		   pages_allocated.push_back(page_num);
+		   total_pages += 1;
 		   break;
 		}
+		total_references += 1;
 
 	    }
 
@@ -287,9 +325,17 @@ int main(int argc, char* argv[]) {
 		table_entry new_val;
 		new_val.page_num = page_num;
 		new_val.num_references = 1;
-		new_val.used == true;
+		new_val.used = true;
 		page_table.push_back(new_val);
 		page_faults += 1;
+		total_references += 1;
+		//go through whole list of previous pages and incriment total_allocations only if it has not already been added to list yet.
+		bool page_in_table = false;
+		for(int i = 0; i < pages_allocated.size(); i++){
+		   
+		   if(pages_allocated[i] == page_num){break; page_in_table = true;}
+		}
+		if(!page_in_table){total_pages += 1;}
 
 	    }
 	    //if there is not room in the page table, call whichever page replacement algorithm was selected to kick a page from the page table, then add new page
@@ -308,15 +354,29 @@ int main(int argc, char* argv[]) {
 		     return_val = lru(page_table, page_num, true, max_page_allocations);
 
 		}
+		else if(policy == "clock"){
+		   return_val = clock(page_table, page_num, hand_pos);
+		}
 
 		page_faults += 1;
+		total_references += 1;
+		bool in_table = false;
+	        for(int i = 0; i < pages_allocated.size(); i++){
+		   if(pages_allocated[i] == page_num){break; in_table = true;} 
+		}
+		if(!in_table){total_pages += 1;}
+		if(!(return_val == 1)){
+		    perror("page replacement algorithm failed to execute");
+		}
 	    }
 	    //prints whole page table for each step
 	    if(debug_mode){
 		std::printf("START OF PAGE TABLE\n");
 		for(int i = 0; i < page_table.size(); i++){
-		   std::printf("PT Index %d is page %llx with frequency of %d\n", i, (unsigned long long) page_table[i].page_num, page_table[i].num_references);
+		   std::printf("PT Index %d is page %llx with frequency of %d, used? %b, \n", i, (unsigned long long) page_table[i].page_num, page_table[i].num_references, page_table[i].used);
+		   
 		}
+		if(policy == "clock"){std::printf("Clock hand is at index %d\n", hand_pos);}
 		std::printf("END OF PAGE TABLE -- Page Faults = %d, Current page = %llx Current Address = %llx\n", page_faults, (unsigned long long) page_num, (unsigned long long) mem_addr);
 	    }
 	    //if verbose mode is active, print every memory address accessed along with the page number
@@ -337,6 +397,7 @@ int main(int argc, char* argv[]) {
 
 
         }
+	std::printf("Page Allocation %d, RefCount %d, Page Faults %d %lf\n", total_pages, total_references, page_faults, ((float) page_faults / (float) total_references)); 
         std::cout << "From Parent" << std::endl;
     }
     return 0;
